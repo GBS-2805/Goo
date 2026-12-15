@@ -1,0 +1,8 @@
+build/
+.gradle/
+local.properties
+*.iml
+.idea/
+toolchain/
+*.idsig
+!dist/Goo-debug.apk
