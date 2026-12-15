@@ -1,0 +1,57 @@
+name: Import screenshots
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - .github/workflows/import-screenshots.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download screenshots and commit them
+        run: |
+          set -euo pipefail
+          mkdir -p screenshots
+          while read -r name id sha; do
+            [ -z "$name" ] && continue
+            page="https://tmpfiles.org/$id/$name"
+            dl=$(curl -fsSL -A "Mozilla/5.0" "$page" | grep -oE "https://tmpfiles[.]org/dl/[A-Za-z0-9./_-]+/$id/$name" | head -1)
+            if [ -z "$dl" ]; then dl="https://tmpfiles.org/dl/$id/$name"; fi
+            curl -fsSL -A "Mozilla/5.0" -o "screenshots/$name" "$dl"
+            got=$(sha256sum "screenshots/$name" | cut -d' ' -f1)
+            if [ "$got" != "$sha" ]; then echo "sha mismatch for $name: $got"; exit 1; fi
+            echo "ok $name $(stat -c%s screenshots/$name)"
+          done <<'EOF'
+          01_settings.png wsAur7GlN8i1 e38d00d93d6d80ce60fd7734bb4431586ac765b414b30af87cc340e6273da5eb
+          02_blob_tucked_right.png wfA6ryGDNFSM 00d8ca3d19d6d8d666f9b589755b425c2d80f88fb7f6a1e3b113ace844bf262e
+          03_dragging_stretch_squint.png weAYrfGHNwh7 28e77b7a2497a9ae9a0841286de13beac66ee87ea61d7529139c0a29d5ba8ee7
+          04_snapped_top.png wKADrVGBN6xg 6ae25f35773b72c5a4cf6036043e54399a1ff9db57167c356e1bb0fe10a0cc99
+          05_note_opened.png wnA8rfG5xCew f24e509f7ffc0bee0e61e24616fcd680c08ea5c79434c11091721f71abdc473c
+          06_typed_keyboard.png wSANryGRxbKt eb479514a0f2749c93277d188679d57c71931cab070f7090543738fcf8befe9f
+          07_page2_typed.png wpAhrwGtxNVi 35f5a0be55825d4eb38b6d5a901bce327bf032fa1750124d320523f238f16d89
+          08_resized.png woAgrrGqxK7p 5a90d492473a424b7651c2729abf5c647fcc0c5cb75085dd447fb12ebecf9c99
+          09_closed_to_blob.png wmAUrYGgx3jS 4cdad42a2ffd1bdfaaa5f8b100f430834e169e0ed824eebc43ce9f2e46e3d567
+          10_colour_picker.png wQAdrNGwx33w 3227fc30cc2c121d01a75ad6ae66dd1b3cc88f76a646eb6495ac2ec128776e3a
+          11_new_colour.png wpAzrKGpxeu6 2e4d2639adf58e37dcddb8baae8a0c9e069077e5be6737450d9bda316b703abf
+          12_follows_sleeps_off.png w0AwrOGlxaR6 1bd9c646c4f78f701aa6f8077c323ec157ace037ec2c72bec5e30ea4fdecd811
+          13_reopened_kept_state.png w2AortG8xHSK 594559dcea76a66c3126a54e4dcee25c5412dc2513957d5cacaa1d2b17a4d55b
+          14_reopened_toggles.png wEAsrZGQxSC6 743709f9909ffc723197c39c9358f2d732143a25bb35cea85b07948f588bc567
+          15_reopened_blob.png wjAprlGHx5sI 71d40df41cb2a73c841bf17d8aa20a30462b2d7a3c2d6298ef17857d797e7c1e
+          16_note_kept.png w0AirSG5xRmT 2139b55655a072b85cf65de5acef375a0ce0ec225f68687332eca063e22cfe42
+          17_page1_kept.png wDAyr9GCxtE7 d323e8aaec17ff146ba9cf30bbfd4647be6639c5becec21fc52aa9f37d3deac1
+          EOF
+          rm -f .github/workflows/import-screenshots.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A screenshots .github/workflows/import-screenshots.yml
+          git commit -m "Add emulator tap-test screenshots"
+          git push origin HEAD:main
