@@ -1,0 +1,49 @@
+name: Build Goo APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Import sources from bootstrap payload
+        if: hashFiles('bootstrap/goo-src.part*') != ''
+        run: |
+          set -e
+          cat bootstrap/goo-src.part* > /tmp/goo-src.b64
+          base64 -d /tmp/goo-src.b64 > /tmp/goo-src.tar.gz
+          got=$(sha256sum /tmp/goo-src.tar.gz | cut -d' ' -f1)
+          want=bcc17a3fec18168676db9eb07cdfb5c8cccc0c5cd1e314f5dedf4d2dabaa26fd
+          if [ "$got" != "$want" ]; then echo "payload sha256 mismatch: $got"; exit 1; fi
+          tar -xzf /tmp/goo-src.tar.gz -C .
+          rm -rf bootstrap
+          chmod +x build.sh ci-build.sh
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Import Goo app sources"
+            git push origin HEAD:main
+          fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build signed debug APK
+        run: ./ci-build.sh
+      - name: Attach APK to release v1.0.0
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: Goo v1.0.0
+          files: dist/Goo-debug.apk
+          fail_on_unmatched_files: true
