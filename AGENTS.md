@@ -1,0 +1,2 @@
+## Design skills
+For any screen, UI, layout or visual style work, read the matching account skills before editing: frontend-design and ui-craft for web UI, android-mobile-frontend-design for Android screens, image-generation for pictures and icons, motion for animation, accessibility for a11y. When matching a mockup, screenshot, design file or live page, also read visual-fidelity and reference-fidelity and verify with a real visual comparison.
